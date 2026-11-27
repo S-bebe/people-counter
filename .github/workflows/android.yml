@@ -1,0 +1,50 @@
+# Builds the Android app in the cloud and publishes it as the "apk" release:
+# https://github.com/<owner>/<repo>/releases/tag/apk  ->  PeopleCounter.apk
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        run: gradle --no-daemon assembleRelease
+
+      - name: Rename
+        run: cp app/build/outputs/apk/release/app-release.apk PeopleCounter.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PeopleCounter-apk
+          path: android/PeopleCounter.apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk PeopleCounter.apk \
+            --title "Android ilova (APK)" \
+            --notes "Telefonda shu sahifani oching va PeopleCounter.apk ni yuklab o'rnating. Build: ${{ github.sha }}"

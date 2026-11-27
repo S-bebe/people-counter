@@ -1,0 +1,160 @@
+# People Counter — единый файл конфигурации.
+# Относительные пути считаются от папки, где лежит этот файл.
+
+source:
+  # "mobile"            — камера телефона через браузер (см. README, раздел «Телефон»)
+  # "0", "1", ...       — индекс веб-камеры
+  # "rtsp://user:pass@host/stream" — RTSP-поток
+  # "path/to/video.mp4" — видеофайл
+  uri: "mobile"
+  realtime: true          # для файлов: воспроизводить в реальном темпе и пропускать кадры под нагрузкой
+  width: 1280             # желаемое разрешение веб-камеры/RTSP (если поддерживается)
+  height: 720
+  reconnect_delay_s: 2.0  # пауза перед переподключением камеры/RTSP
+  loop: false             # для файлов: зациклить
+  # Папка с записями с карты памяти (--source E:\DCIM): все видео обрабатываются по порядку записи.
+  camera_name: kamera1    # имя камеры в базе (--camera переопределяет)
+  process_fps: 5          # сколько кадров в секунду анализировать из записей (быстрее, точности хватает)
+  video_extensions: [".mp4", ".mov", ".avi", ".mkv", ".ts"]
+
+models:
+  dir: models
+  detector:
+    weights: yolo11n.pt   # yolo11n.pt (быстро, для CPU) | yolo11s.pt (точнее, ~2.5x медленнее)
+    format: onnx          # onnx — экспорт и инференс через onnxruntime; pt — PyTorch
+    imgsz: 480            # 480 для i3/CPU и 15 FPS; 640 точнее на дальних людях
+    device: cpu
+  face_detector:          # OpenCV YuNet, MIT
+    path: models/face_detection_yunet_2023mar.onnx
+    url: https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx
+  age:                    # InsightFace genderage (веса: только некоммерческое использование)
+    backend: insightface_genderage
+    path: models/genderage.onnx
+    url: https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_s.zip
+    archive_member: genderage.onnx   # из архива извлекается только этот файл
+
+detection:
+  # Низкий порог намеренно: слабые детекции нужны ByteTrack, чтобы продолжать уже существующие треки
+  # (человек в движении, на краю кадра). Новые треки и подсчёт отсекаются на уровне трекера:
+  # tracker.new_track_thresh и tracker.min_mean_conf_to_count.
+  conf: 0.3
+  iou: 0.5                # порог NMS
+  person_class_id: 0      # класс COCO "person" — машины, велосипеды и т. п. не считаются
+  min_box_height_px: 40   # игнорировать слишком мелкие bbox
+  min_aspect_ratio: 0.9   # высота/ширина рамки: человек выше, чем шире; широкие рамки (машины) отбрасываются
+  max_aspect_ratio: 5.0
+  # Зоны, которые нужно игнорировать (например, проезжая часть), нормализованные многоугольники:
+  # ignore_zones: [[[0.0, 0.0], [1.0, 0.0], [1.0, 0.3], [0.0, 0.3]]]
+  ignore_zones: []
+
+tracker:                  # ByteTrack
+  track_high_thresh: 0.5
+  track_low_thresh: 0.1
+  new_track_thresh: 0.65
+  track_buffer: 45        # сколько обновлений трекера держать потерянный трек (защита от дублей при перекрытии)
+  match_thresh: 0.8
+  fuse_score: true
+  min_hits_to_count: 5    # трек считается уникальным человеком после N детекций (отсев ложных)
+  min_mean_conf_to_count: 0.55  # ...и при средней уверенности не ниже этой
+  remove_after_s: 4.0     # трек закрывается и сохраняется, если не виден столько секунд
+
+counting:
+  mode: line              # line | zone
+  anchor: bottom          # точка человека: bottom (ноги) | center
+  # Координаты нормализованы (0..1) относительно ширины/высоты кадра.
+  line: [[0.0, 0.5], [1.0, 0.5]]
+  # Сторона линии определяется векторным произведением (B-A)x(P-A).
+  # Для линии слева направо: neg_to_pos = движение сверху вниз считается входом (in).
+  in_direction: neg_to_pos
+  hysteresis_px: 8        # «мёртвая зона» вокруг линии против дрожания
+  cooldown_s: 1.0         # минимальный интервал между пересечениями одного трека
+  zone: [[0.25, 0.25], [0.75, 0.25], [0.75, 0.75], [0.25, 0.75]]
+  zone_min_frames: 2      # сколько кадров подряд нужно быть внутри/снаружи для смены состояния
+
+face:                     # поиск лица внутри bbox человека (YuNet)
+  search_top_fraction: 0.45   # искать в верхней части bbox
+  min_person_height_px: 100   # для мелких людей возраст не оцениваем
+  score_threshold: 0.75       # слабые детекции лица отбрасываются — возраст не угадываем
+  nms_threshold: 0.3
+  min_size_px: 24             # минимальный размер лица
+  good_size_px: 64            # с этого размера size_factor = 1
+  min_frontal: 0.2            # минимальная фронтальность (симметрия landmark'ов), 0..1; ниже — профиль, не оцениваем
+  min_sharpness: 10           # резкость лица (дисперсия Лапласиана); смазанные в движении лица не оцениваем
+
+age:
+  min_confidence: 0.25    # уверенность = score лица × размер × √фронтальность; ниже — не учитываем
+  confirm_k: 5            # трек «подтверждён» после K валидных оценок
+  max_samples: 15         # больше оценок на трек не собираем (экономия CPU)
+  interval_s: 0.3         # не чаще одной оценки на трек за интервал
+  max_faces_per_frame: 3  # бюджет оценок возраста на кадр (CPU)
+  flip_tta: true          # оценка ещё и по зеркальному лицу, среднее — стабильнее, +~2 мс
+  # Калибровка: возраст = scale × оценка + offset. Подберите по нескольким людям с известным возрастом
+  # (например, если модель стабильно завышает на 5 лет — offset: -5).
+  calibration_scale: 1.0
+  calibration_offset: 0.0
+  groups: [0, 13, 18, 30, 45, 60]   # нижние границы групп: 0-12, 13-17, 18-29, 30-44, 45-59, 60+
+  # Пол — та же модель (genderage.onnx), та же приблизительность. Итог по треку = взвешенное среднее
+  # P(мужской) по всем оценкам; если |2P−1| < margin (модель не уверена) — пол не указывается.
+  gender_enabled: true
+  gender_min_margin: 0.2
+
+performance:
+  target_fps: 15          # целевая частота обработки кадров
+  queue_size: 2           # очередь кадров; старые кадры выбрасываются, задержка не копится
+  detect_every_n: 1       # стартовый шаг детекции (каждый N-й кадр)
+  max_detect_every_n: 4   # предел автоадаптации
+  adapt: true             # автоматически реже детектировать, если FPS ниже целевого
+  adapt_window_s: 3.0
+  log_interval_s: 10.0    # как часто логировать реальный FPS
+  onnx_threads: 4
+
+storage:
+  db_path: data/people_counter.db
+  flush_interval_s: 2.0   # автосохранение активных треков (при сбое питания теряется не больше)
+
+location:                 # геолокация КАМЕРЫ (не людей)
+  providers: [mobile, windows, static]   # порядок приоритета
+  static: {lat: null, lon: null}         # для стационарной камеры, например {lat: 41.3111, lon: 69.2797}
+  update_interval_s: 10
+  min_move_m: 25          # новая точка пишется в БД при смещении больше этого
+  round_decimals: 4       # округление координат (~11 м)
+  max_accuracy_m: 200     # точки с худшей точностью игнорируются
+  stale_after_s: 120      # координаты старше считаются устаревшими
+
+server:
+  enabled: true
+  host: auto              # auto = 0.0.0.0 (доступ из Wi-Fi сети только по токену); 127.0.0.1 — только с ноутбука
+  port: 8443
+  https: true             # нужен для камеры и GPS в браузере телефона
+  ca_http_port: 8080      # HTTP-порт только для скачивания корневого сертификата
+  public_host: auto       # IP ноутбука в Wi-Fi сети для QR-кода; auto — определить автоматически
+  trust_localhost: true   # запросы с самого ноутбука не требуют токена
+  data_dir: data          # токен приглашения, сертификаты
+
+mobile:
+  send_fps: 15
+  send_width: 640         # ширина кадра, отправляемого телефоном
+  jpeg_quality: 0.7
+  max_in_flight: 2        # не больше N кадров без ответа — телефон подстраивается под ноутбук
+  sync_interval_s: 30     # синхронизация офлайн-копии данных на телефоне
+  frame_timeout_s: 3.0    # нет кадров дольше — «в кадре 0»
+  max_clients: 1          # одновременных мобильных камер
+
+dashboard:
+  map_enabled: true
+  map_tile_url: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+  history_hours: 24
+  events_page_size: 200
+
+preview:
+  window_name: People Counter
+  max_width: 1280
+
+debug:                    # только с флагом --debug-save
+  save_dir: debug_frames
+  every_s: 1.0
+  max_files: 500
+
+logging:
+  level: INFO
+  file: null              # например data/people_counter.log

@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# runtime data: database, invite token, certificates
+data/
+# downloaded / exported models
+models/
+# Android Studio / Gradle
+android/.gradle/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/.kotlin/
+*.apk
+# only with --debug-save
+debug_frames/

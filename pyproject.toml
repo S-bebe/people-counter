@@ -1,0 +1,27 @@
+[project]
+name = "people-counter"
+version = "1.0.0"
+description = "People counting and approximate age estimation from a video stream (no identity recognition)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["people_counter/static"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF", "S", "T20"]
+ignore = [
+  "RUF001", "RUF002", "RUF003",  # Cyrillic text in strings/comments is intentional
+  "N806",                        # H, W, M — conventional CV names
+  "S311",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S108"]
+# Only internal column names / '?' placeholders are interpolated; all values are bound parameters.
+"people_counter/storage.py" = ["S608"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: needs downloaded models (slow)"]

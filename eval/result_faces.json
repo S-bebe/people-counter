@@ -1,0 +1,119 @@
+{
+  "video": "face-demographics-walking.mp4",
+  "duration_s": 60.9,
+  "mode": "max-throughput",
+  "imgsz": 480,
+  "processed_frames": 732,
+  "wall_s": 29.6,
+  "processing_fps": 24.7,
+  "detect_ms_ema": 38.8,
+  "dropped_frames": 0,
+  "unique_people": {
+    "auto": 7,
+    "manual": 7
+  },
+  "ins": {
+    "auto": 0,
+    "manual": null
+  },
+  "outs": {
+    "auto": 0,
+    "manual": null
+  },
+  "in_frame_accuracy": {
+    "seconds_checked": 31,
+    "correct": 31,
+    "accuracy": 1.0
+  },
+  "age": {
+    "confirmed": 7,
+    "mean_age": 49.5,
+    "distribution": {
+      "0-12": 0,
+      "13-17": 0,
+      "18-29": 0,
+      "30-44": 3,
+      "45-59": 2,
+      "60+": 2
+    }
+  },
+  "tracks": [
+    {
+      "track_id": 1,
+      "first_seen": "2026-11-25T07:15:28.000Z",
+      "last_seen": "2026-11-25T07:15:35.000Z",
+      "direction": null,
+      "age": 37.1,
+      "age_confidence": 0.589,
+      "age_group": "30-44",
+      "n_age_samples": 15,
+      "confirmed": 1
+    },
+    {
+      "track_id": 2,
+      "first_seen": "2026-11-25T07:15:43.667Z",
+      "last_seen": "2026-11-25T07:15:50.667Z",
+      "direction": null,
+      "age": 50.9,
+      "age_confidence": 0.504,
+      "age_group": "45-59",
+      "n_age_samples": 9,
+      "confirmed": 1
+    },
+    {
+      "track_id": 3,
+      "first_seen": "2026-11-25T07:15:44.917Z",
+      "last_seen": "2026-11-25T07:15:51.083Z",
+      "direction": null,
+      "age": 66.3,
+      "age_confidence": 0.539,
+      "age_group": "60+",
+      "n_age_samples": 13,
+      "confirmed": 1
+    },
+    {
+      "track_id": 4,
+      "first_seen": "2026-11-25T07:16:01.583Z",
+      "last_seen": "2026-11-25T07:16:06.833Z",
+      "direction": null,
+      "age": 44.9,
+      "age_confidence": 0.484,
+      "age_group": "30-44",
+      "n_age_samples": 7,
+      "confirmed": 1
+    },
+    {
+      "track_id": 6,
+      "first_seen": "2026-11-25T07:16:02.917Z",
+      "last_seen": "2026-11-25T07:16:07.833Z",
+      "direction": null,
+      "age": 61.6,
+      "age_confidence": 0.591,
+      "age_group": "60+",
+      "n_age_samples": 14,
+      "confirmed": 1
+    },
+    {
+      "track_id": 5,
+      "first_seen": "2026-11-25T07:16:02.000Z",
+      "last_seen": "2026-11-25T07:16:08.167Z",
+      "direction": null,
+      "age": 52.7,
+      "age_confidence": 0.531,
+      "age_group": "45-59",
+      "n_age_samples": 14,
+      "confirmed": 1
+    },
+    {
+      "track_id": 7,
+      "first_seen": "2026-11-25T07:16:18.250Z",
+      "last_seen": "2026-11-25T07:16:23.167Z",
+      "direction": null,
+      "age": 33.1,
+      "age_confidence": 0.604,
+      "age_group": "30-44",
+      "n_age_samples": 11,
+      "confirmed": 1
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "video": "person-bicycle-car-detection.mp4",
+  "duration_s": 53.8,
+  "mode": "max-throughput",
+  "imgsz": 480,
+  "processed_frames": 647,
+  "wall_s": 25.6,
+  "processing_fps": 25.2,
+  "detect_ms_ema": 42.1,
+  "dropped_frames": 0,
+  "unique_people": {
+    "auto": 2,
+    "manual": 4
+  },
+  "ins": {
+    "auto": 0,
+    "manual": null
+  },
+  "outs": {
+    "auto": 1,
+    "manual": null
+  },
+  "in_frame_accuracy": {
+    "seconds_checked": 32,
+    "correct": 31,
+    "accuracy": 0.969
+  },
+  "age": {
+    "confirmed": 0,
+    "mean_age": null,
+    "distribution": {
+      "0-12": 0,
+      "13-17": 0,
+      "18-29": 0,
+      "30-44": 0,
+      "45-59": 0,
+      "60+": 0
+    }
+  },
+  "tracks": [
+    {
+      "track_id": 1,
+      "first_seen": "2026-11-25T07:10:01.509Z",
+      "last_seen": "2026-11-25T07:10:06.759Z",
+      "direction": "out",
+      "age": null,
+      "age_confidence": null,
+      "age_group": null,
+      "n_age_samples": 0,
+      "confirmed": 0
+    },
+    {
+      "track_id": 2,
+      "first_seen": "2026-11-25T07:10:40.592Z",
+      "last_seen": "2026-11-25T07:10:45.425Z",
+      "direction": null,
+      "age": null,
+      "age_confidence": null,
+      "age_group": null,
+      "n_age_samples": 0,
+      "confirmed": 0
+    }
+  ]
+}

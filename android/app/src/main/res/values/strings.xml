@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Odam hisoblagich</string>
+
+    <!-- Ulash ekrani -->
+    <string name="setup_title">Noutbukka ulanish</string>
+    <string name="setup_hint">Noutbukda dasturni ishga tushiring (start.bat). Brauzerda QR-kodli sahifa ochiladi — chapdagi (1-) QR-kodni skanerlang.\n\nTelefon va noutbuk bitta Wi-Fi tarmog\'ida bo\'lishi kerak.</string>
+    <string name="scan_qr">QR-kodni skanerlash</string>
+    <string name="connecting">Ulanmoqda…</string>
+    <string name="connected_to">Ulangan: %1$s</string>
+    <string name="open_camera">Kamerani ochish</string>
+    <string name="open_stats">Sayt: statistika, grafik, xarita</string>
+    <string name="forget_server">Boshqa noutbukka ulanish</string>
+    <string name="scan_prompt">Noutbukdagi 1-QR-kodni ramkaga joylang</string>
+    <string name="bad_qr">Bu QR-kod dasturga tegishli emas. Noutbukdagi 1-QR-kodni skanerlang.</string>
+    <string name="old_qr">QR-kodda sertifikat izi yo\'q. Noutbukdagi dasturni yangilang va qayta skanerlang.</string>
+    <string name="ca_mismatch">Sertifikat QR-koddagi izga mos kelmadi. Xavfsizlik uchun ulanish bekor qilindi.</string>
+    <string name="net_error">Noutbukka ulanib bo\'lmadi: %1$s\nIkkalasi bitta Wi-Fi\'da ekanini va noutbukda dastur ishlayotganini tekshiring.</string>
+
+    <!-- Kamera ekrani -->
+    <string name="in_frame">Kadrda</string>
+    <string name="unique">Noyob</string>
+    <string name="ins">Kirdi</string>
+    <string name="outs">Chiqdi</string>
+    <string name="set_line">Chiziq</string>
+    <string name="line_hint">Odamlar o\'tadigan joyga ko\'ndalang ikki nuqtaga teging</string>
+    <string name="status_online">Ulangan · %1$.1f FPS</string>
+    <string name="status_offline">Noutbuk bilan aloqa yo\'q, qayta ulanmoqda…</string>
+    <string name="status_wrong_source">Noutbukda boshqa manba tanlangan (veb-kamera/fayl). Noutbukda start.bat bilan ishga tushiring.</string>
+    <string name="status_busy">Boshqa telefon allaqachon ulangan</string>
+    <string name="status_unauthorized">Ruxsat yo\'q — QR-kodni qayta skanerlang</string>
+    <string name="gps_off">GPS o\'chiq</string>
+    <string name="gps_acc">GPS ±%1$d m</string>
+    <string name="need_camera">Kamera ruxsati kerak</string>
+
+    <!-- Statistika -->
+    <string name="stats_title">Statistika</string>
+    <string name="session">Joriy seans</string>
+    <string name="all_time">Barcha vaqt</string>
+    <string name="mean_age">O\'rtacha yosh</string>
+    <string name="age_distribution">Yosh guruhlari (tasdiqlangan)</string>
+    <string name="hourly">Soatlar bo\'yicha</string>
+    <string name="age_note">Yosh — taxminiy baho, xato bir necha yil va undan ko\'p bo\'lishi mumkin.</string>
+</resources>

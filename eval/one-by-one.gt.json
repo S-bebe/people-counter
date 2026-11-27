@@ -1,0 +1,18 @@
+{
+  "video": "one-by-one-person-detection.mp4",
+  "source_url": "https://github.com/intel-iot-devkit/sample-videos/raw/master/one-by-one-person-detection.mp4",
+  "license": "CC BY 4.0 (intel-iot-devkit/sample-videos)",
+  "annotator": "manual, 1 frame per second contact sheets",
+  "notes": "Each person enters from the bottom edge, stands at the table, leaves through the right edge.",
+  "line": [[0.8, 0.0], [0.8, 1.0]],
+  "anchor": "center",
+  "people": [
+    {"id": 1, "visible_s": [6, 19], "exit": "right"},
+    {"id": 2, "visible_s": [23, 44], "exit": "right"},
+    {"id": 3, "visible_s": [51, 69], "exit": "right"},
+    {"id": 4, "visible_s": [75, 86], "exit": "right"},
+    {"id": 5, "visible_s": [93, 119], "exit": "right"},
+    {"id": 6, "visible_s": [124, 135], "exit": "right"}
+  ],
+  "expected": {"unique_people": 6, "ins": 0, "outs": 6}
+}

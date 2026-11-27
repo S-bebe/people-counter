@@ -1,0 +1,17 @@
+{
+  "video": "person-bicycle-car-detection.mp4",
+  "source_url": "https://github.com/intel-iot-devkit/sample-videos/raw/master/person-bicycle-car-detection.mp4",
+  "license": "CC BY 4.0 (intel-iot-devkit/sample-videos)",
+  "annotator": "manual, contact sheets every 2 s",
+  "notes": "Parking lot from above. 2 pedestrians, 2 cyclists (small, far), 2 cars (16-18 s, 44-48 s). Cars must never be counted. Cyclists are people but very small; missing them is a recall limit, not a false positive.",
+  "line": [[0.0, 0.5], [1.0, 0.5]],
+  "anchor": "center",
+  "people": [
+    {"id": 1, "kind": "pedestrian", "visible_s": [1, 7]},
+    {"id": 2, "kind": "cyclist", "visible_s": [25, 29]},
+    {"id": 3, "kind": "pedestrian", "visible_s": [41, 46]},
+    {"id": 4, "kind": "cyclist", "visible_s": [45, 49]}
+  ],
+  "cars": [{"visible_s": [15, 18]}, {"visible_s": [44, 48]}],
+  "expected": {"unique_people": 4, "ins": null, "outs": null}
+}

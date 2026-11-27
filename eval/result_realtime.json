@@ -1,0 +1,40 @@
+{
+  "video": "one-by-one-person-detection.mp4",
+  "duration_s": 139.3,
+  "mode": "realtime",
+  "imgsz": 480,
+  "processed_frames": 1387,
+  "wall_s": 139.4,
+  "processing_fps": 10.0,
+  "detect_ms_ema": 75.2,
+  "dropped_frames": 7,
+  "unique_people": {
+    "auto": 6,
+    "manual": 6
+  },
+  "ins": {
+    "auto": 0,
+    "manual": 0
+  },
+  "outs": {
+    "auto": 6,
+    "manual": 6
+  },
+  "in_frame_accuracy": {
+    "seconds_checked": 104,
+    "correct": 104,
+    "accuracy": 1.0
+  },
+  "age": {
+    "confirmed": 0,
+    "mean_age": null,
+    "distribution": {
+      "0-12": 0,
+      "13-17": 0,
+      "18-29": 0,
+      "30-44": 0,
+      "45-59": 0,
+      "60+": 0
+    }
+  }
+}

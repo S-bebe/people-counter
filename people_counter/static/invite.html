@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Приглашение</title>
+  <style>
+    :root { color-scheme: light; --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --border: rgba(11,11,11,.1); }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --border: rgba(255,255,255,.1); } }
+    :root[data-theme="dark"] { color-scheme: dark; --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --border: rgba(255,255,255,.1); }
+    body { margin: 0; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 920px; margin: 0 auto; padding: 24px 16px; }
+    h1 { font-size: 24px; margin: 0 0 4px; }
+    p { color: var(--ink-2); line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h2 { font-size: 18px; margin: 0 0 6px; }
+    .qr { background: #fff; border-radius: 10px; padding: 10px; display: flex; justify-content: center; margin: 12px 0; }
+    .qr svg { width: 100%; max-width: 260px; height: auto; }
+    code { word-break: break-all; font-size: 13px; color: var(--ink-2); }
+    ol { padding-left: 20px; color: var(--ink-2); line-height: 1.6; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Подключить телефон</h1>
+  <p>Телефон и ноутбук должны быть в одной Wi-Fi сети. Ссылка содержит токен доступа — не публикуйте её.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>1. Открыть приложение</h2>
+      <div class="qr">{{APP_QR}}</div>
+      <code>{{APP_URL}}</code>
+      <ol>
+        <li>Отсканируйте камерой Android и откройте в Chrome.</li>
+        <li>Если браузер предупредит о сертификате: «Дополнительно» → «Перейти на сайт» (или сначала шаг 2).</li>
+        <li>Меню Chrome → «Добавить на главный экран».</li>
+        <li>Вкладка «Камера» → «Включить камеру», разрешите камеру и геолокацию.</li>
+      </ol>
+    </section>
+    <section class="card">
+      <h2>2. Сертификат (один раз, для офлайн-режима)</h2>
+      <div class="qr">{{CA_QR}}</div>
+      <code>{{CA_URL}}</code>
+      <ol>
+        <li>Отсканируйте и скачайте файл <b>people-counter-ca.crt</b>.</li>
+        <li>Настройки → Безопасность → Шифрование и учётные данные → Установить сертификат → <b>Сертификат ЦС</b>.</li>
+        <li>После этого сайт открывается без предупреждений и сохраняет данные на телефоне, даже когда ноутбук выключен.</li>
+      </ol>
+    </section>
+  </div>
+</main>
+</body>
+</html>

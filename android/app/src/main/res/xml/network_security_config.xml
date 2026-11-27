@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain HTTP is only used once, to download ca.crt from the laptop (port 8080) in the local
+     network; the file is verified against the SHA-256 fingerprint from the QR code.
+     All real traffic is HTTPS / WSS pinned to that certificate (see Net.kt). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- if the laptop CA is installed on the phone, the site's offline mode also works -->
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1a19">
+  <title>Счётчик людей</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icon-192.png">
+  <link rel="stylesheet" href="/static/vendor/leaflet.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Счётчик людей</div>
+    <div id="status" class="pill" role="status"><span class="dot"></span><span id="status-text">подключение…</span></div>
+  </header>
+
+  <main>
+    <!-- Камера -->
+    <section id="tab-camera" class="tab" hidden>
+      <div id="camera-unavailable" class="note" hidden></div>
+      <div id="camera-wrap" class="camera-wrap">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="overlay"></canvas>
+        <div id="line-hint" class="line-hint" hidden>Коснитесь двух точек на экране, чтобы задать линию счёта</div>
+      </div>
+      <div class="counters" id="cam-counters">
+        <div class="kpi"><span class="kpi-label">В кадре</span><span class="kpi-value" data-k="current_in_frame">0</span></div>
+        <div class="kpi"><span class="kpi-label">Уникальных</span><span class="kpi-value" data-k="unique_people">0</span></div>
+        <div class="kpi"><span class="kpi-label">Вход</span><span class="kpi-value" data-k="ins">0</span></div>
+        <div class="kpi"><span class="kpi-label">Выход</span><span class="kpi-value" data-k="outs">0</span></div>
+      </div>
+      <div class="cam-actions">
+        <button id="btn-cam" class="btn primary">Включить камеру</button>
+        <button id="btn-line" class="btn">Задать линию</button>
+      </div>
+      <div class="cam-meta">
+        <span id="cam-fps">FPS —</span>
+        <span id="cam-gps">GPS —</span>
+      </div>
+    </section>
+
+    <!-- Статистика -->
+    <section id="tab-stats" class="tab" hidden>
+      <h2>Текущая сессия</h2>
+      <div class="kpis" id="live-kpis"></div>
+      <h2>За всё время</h2>
+      <div class="kpis" id="total-kpis"></div>
+
+      <div class="card">
+        <h3>Распределение по возрасту</h3>
+        <p class="sub">Только подтверждённые оценки (≥ K кадров). Возраст и пол — приблизительная оценка модели.</p>
+        <div class="chart-box"><canvas id="chart-age" aria-label="Распределение по возрастным группам"></canvas></div>
+        <details><summary>Таблица</summary><table class="tbl" id="tbl-age"></table></details>
+      </div>
+
+      <div class="card">
+        <h3>Динамика по часам</h3>
+        <p class="sub">Последние <span id="hist-hours">24</span> ч с данными, местное время</p>
+        <div class="chart-box tall"><canvas id="chart-hourly" aria-label="Люди, входы и выходы по часам"></canvas></div>
+        <details><summary>Таблица</summary><table class="tbl" id="tbl-hourly"></table></details>
+      </div>
+    </section>
+
+    <!-- Карта -->
+    <section id="tab-map" class="tab" hidden>
+      <div id="map-off" class="note" hidden>Карта отключена в config.yaml (dashboard.map_enabled).</div>
+      <div id="map"></div>
+      <div class="sub" id="map-note">Точки — места, где стояла камера (не люди).</div>
+      <div id="loc-list" class="list"></div>
+    </section>
+
+    <!-- События -->
+    <section id="tab-events" class="tab" hidden>
+      <div class="sub" id="events-note"></div>
+      <div id="events" class="list"></div>
+    </section>
+  </main>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="camera"><span class="ico">◉</span>Камера</button>
+    <button role="tab" data-tab="stats"><span class="ico">▥</span>Статистика</button>
+    <button role="tab" data-tab="map"><span class="ico">⌖</span>Карта</button>
+    <button role="tab" data-tab="events"><span class="ico">☰</span>События</button>
+  </nav>
+
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/vendor/leaflet.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
