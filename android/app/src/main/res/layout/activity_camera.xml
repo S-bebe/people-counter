@@ -1,109 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/page"
-    android:orientation="vertical">
+    android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/status"
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="10dp"
-        android:textColor="@color/ink2"
-        android:textSize="14sp" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="#000000">
-
-        <androidx.camera.view.PreviewView
-            android:id="@+id/preview"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <uz.peoplecounter.app.OverlayView
-            android:id="@+id/overlay"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:background="@color/page"
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/lineHint"
+            android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="12dp"
-            android:background="#B3000000"
+            android:background="@color/surface"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="10dp"
+            android:textColor="@color/ink2"
+            android:textSize="14sp" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="#000000">
+
+            <androidx.camera.view.PreviewView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <uz.peoplecounter.app.OverlayView
+                android:id="@+id/overlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <TextView
+                android:id="@+id/lineHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_margin="12dp"
+                android:background="#B3000000"
+                android:gravity="center"
+                android:padding="10dp"
+                android:text="@string/line_hint"
+                android:textColor="#FFFFFF"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/surface"
+            android:orientation="horizontal"
+            android:paddingVertical="10dp">
+
+            <LinearLayout style="@style/Kpi">
+                <TextView style="@style/KpiLabel" android:text="@string/in_frame" />
+                <TextView android:id="@+id/kpiNow" style="@style/KpiValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Kpi">
+                <TextView style="@style/KpiLabel" android:text="@string/unique" />
+                <TextView android:id="@+id/kpiUnique" style="@style/KpiValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Kpi">
+                <TextView style="@style/KpiLabel" android:text="@string/ins" />
+                <TextView android:id="@+id/kpiIn" style="@style/KpiValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Kpi">
+                <TextView style="@style/KpiLabel" android:text="@string/outs" />
+                <TextView android:id="@+id/kpiOut" style="@style/KpiValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/Kpi">
+                <TextView style="@style/KpiLabel" android:text="@string/male_female" />
+                <TextView android:id="@+id/kpiGender" style="@style/KpiValue" android:text="0/0" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/surface"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="8dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLine"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/set_line" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSwap"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/swap" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDark"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:text="@string/dark" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnStats"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1"
+                android:text="@string/stats_short" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/gps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/surface"
             android:gravity="center"
-            android:padding="10dp"
-            android:text="@string/line_hint"
-            android:textColor="#FFFFFF"
-            android:visibility="gone" />
-    </FrameLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:orientation="horizontal"
-        android:paddingVertical="10dp">
-
-        <LinearLayout style="@style/Kpi">
-            <TextView style="@style/KpiLabel" android:text="@string/in_frame" />
-            <TextView android:id="@+id/kpiNow" style="@style/KpiValue" />
-        </LinearLayout>
-
-        <LinearLayout style="@style/Kpi">
-            <TextView style="@style/KpiLabel" android:text="@string/unique" />
-            <TextView android:id="@+id/kpiUnique" style="@style/KpiValue" />
-        </LinearLayout>
-
-        <LinearLayout style="@style/Kpi">
-            <TextView style="@style/KpiLabel" android:text="@string/ins" />
-            <TextView android:id="@+id/kpiIn" style="@style/KpiValue" />
-        </LinearLayout>
-
-        <LinearLayout style="@style/Kpi">
-            <TextView style="@style/KpiLabel" android:text="@string/outs" />
-            <TextView android:id="@+id/kpiOut" style="@style/KpiValue" />
-        </LinearLayout>
+            android:paddingBottom="8dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingBottom="12dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnLine"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:text="@string/set_line" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnStats"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_weight="1"
-            android:text="@string/open_stats" />
-    </LinearLayout>
-
+    <!-- Battery saver: black screen, counting continues; tap to wake. -->
     <TextView
-        android:id="@+id/gps"
+        android:id="@+id/blackout"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/surface"
+        android:layout_height="match_parent"
+        android:background="#000000"
+        android:clickable="true"
+        android:focusable="true"
         android:gravity="center"
-        android:paddingBottom="8dp"
-        android:textColor="@color/muted"
-        android:textSize="12sp" />
-</LinearLayout>
+        android:text="@string/dark_hint"
+        android:textColor="#33FFFFFF"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</FrameLayout>

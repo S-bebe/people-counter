@@ -4,8 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Matrix
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -13,6 +11,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.util.Size
 import android.view.View
 import android.view.WindowManager
@@ -30,67 +29,56 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
-import kotlinx.coroutines.launch
-import okhttp3.Request
-import okhttp3.Response
-import okhttp3.WebSocket
-import okhttp3.WebSocketListener
-import okio.ByteString.Companion.toByteString
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.util.concurrent.ConcurrentSkipListSet
+import uz.peoplecounter.core.Engine
+import uz.peoplecounter.core.FrameResult
+import uz.peoplecounter.core.ModelBytes
+import uz.peoplecounter.core.NPoint
+import uz.peoplecounter.core.RgbImage
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Phone camera -> JPEG frames over WSS to the laptop; draws the returned tracks / counters.
- * The phone never sends more than `max_in_flight` unanswered frames, so latency cannot build up.
+ * Counting screen: the whole pipeline runs on this phone (ONNX Runtime, CPU). Camera frames stay in memory;
+ * only anonymous numbers go into the local database.
  */
 class CameraActivity : AppCompatActivity() {
 
-    private lateinit var cfg: ServerConfig
     private lateinit var previewView: PreviewView
     private lateinit var overlay: OverlayView
     private lateinit var status: TextView
     private lateinit var gpsText: TextView
     private lateinit var lineHint: TextView
+    private lateinit var blackout: View
     private lateinit var kpiNow: TextView
     private lateinit var kpiUnique: TextView
     private lateinit var kpiIn: TextView
     private lateinit var kpiOut: TextView
+    private lateinit var kpiGender: TextView
 
     private val main = Handler(Looper.getMainLooper())
     private lateinit var analysisExecutor: ExecutorService
+    private val dbExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private lateinit var db: Db
 
-    // Settings from /client-config (defaults match config.yaml)
-    @Volatile private var sendFps = 15.0
-    @Volatile private var sendWidth = 640
-    @Volatile private var jpegQuality = 70
-    @Volatile private var maxInFlight = 2
-    @Volatile private var gpsIntervalMs = 10_000L
-
-    @Volatile private var ws: WebSocket? = null
-    @Volatile private var wsOpen = false
-    @Volatile private var stopped = false
-    private val unacked = AtomicInteger(0)
-    private val pending = ConcurrentSkipListSet<Int>()
-    @Volatile private var lastSendMs = 0L
-    @Volatile private var lastResultMs = 0L
+    @Volatile private var engine: Engine? = null
+    @Volatile private var sessionId = -1L
+    @Volatile private var finished = false
+    private var fpsCount = 0
+    private var fpsT0 = SystemClock.elapsedRealtime()
+    @Volatile private var fps = 0.0
 
     private var locationManager: LocationManager? = null
     @Volatile private var lastFix: Location? = null
-    @Volatile private var lastGpsSentMs = 0L
-    // All methods overridden explicitly: on Android 8-10 they are abstract in the framework
-    // interface and a SAM lambda would crash with AbstractMethodError when a provider toggles.
+    // All methods overridden explicitly: on Android 8-10 they are abstract in the framework interface.
     private val locationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             lastFix = location
             gpsText.text = getString(R.string.gps_acc, location.accuracy.roundToInt())
+            val sid = sessionId
+            if (sid > 0) dbExecutor.execute { db.setSessionLocation(sid, location.latitude, location.longitude) }
         }
 
         override fun onProviderEnabled(provider: String) {}
@@ -111,74 +99,130 @@ class CameraActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        cfg = Prefs.load(this) ?: run {
-            startActivity(Intent(this, MainActivity::class.java))
-            finish()
-            return
-        }
         setContentView(R.layout.activity_camera)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        db = Db.get(this)
         previewView = findViewById(R.id.preview)
         overlay = findViewById(R.id.overlay)
         status = findViewById(R.id.status)
         gpsText = findViewById(R.id.gps)
         lineHint = findViewById(R.id.lineHint)
+        blackout = findViewById(R.id.blackout)
         kpiNow = findViewById(R.id.kpiNow)
         kpiUnique = findViewById(R.id.kpiUnique)
         kpiIn = findViewById(R.id.kpiIn)
         kpiOut = findViewById(R.id.kpiOut)
+        kpiGender = findViewById(R.id.kpiGender)
         previewView.scaleType = PreviewView.ScaleType.FIT_CENTER
         analysisExecutor = Executors.newSingleThreadExecutor()
         gpsText.text = getString(R.string.gps_off)
-        status.text = getString(R.string.connecting)
+        status.text = getString(R.string.loading_models)
+
+        val (a, b) = LinePrefs.load(this)
+        overlay.geometry = listOf(floatArrayOf(a.x, a.y), floatArrayOf(b.x, b.y))
 
         findViewById<MaterialButton>(R.id.btnLine).setOnClickListener {
             overlay.editingLine = !overlay.editingLine
             lineHint.visibility = if (overlay.editingLine) View.VISIBLE else View.GONE
         }
+        findViewById<MaterialButton>(R.id.btnSwap).setOnClickListener {
+            val (p, q) = LinePrefs.load(this)
+            applyLine(q, p) // reversed segment = "in" and "out" swap
+            Toast.makeText(this, R.string.swapped, Toast.LENGTH_SHORT).show()
+        }
+        findViewById<MaterialButton>(R.id.btnDark).setOnClickListener { setBlackout(true) }
+        blackout.setOnClickListener { setBlackout(false) }
         findViewById<MaterialButton>(R.id.btnStats).setOnClickListener {
-            startActivity(Intent(this, WebActivity::class.java))
+            startActivity(Intent(this, StatsActivity::class.java))
         }
         overlay.onLinePicked = { pts ->
             lineHint.visibility = View.GONE
-            val arr = JSONArray()
-            pts.forEach { p -> arr.put(JSONArray().put(p[0].toDouble()).put(p[1].toDouble())) }
-            ws?.send(JSONObject().put("type", "line").put("points", arr).toString())
+            applyLine(NPoint(pts[0][0], pts[0][1]), NPoint(pts[1][0], pts[1][1]))
         }
 
-        lifecycleScope.launch {
+        // Models (~12 MB) load off the UI thread; frames are ignored until the engine is ready.
+        analysisExecutor.execute {
             try {
-                val c = Net.getJson(cfg, "/client-config")
-                sendFps = c.optDouble("send_fps", sendFps)
-                sendWidth = c.optInt("send_width", sendWidth)
-                jpegQuality = (c.optDouble("jpeg_quality", 0.7) * 100).roundToInt().coerceIn(30, 95)
-                maxInFlight = c.optInt("max_in_flight", maxInFlight)
-                gpsIntervalMs = (c.optDouble("gps_interval_s", 10.0) * 1000).toLong()
-            } catch (_: Exception) {
-                // defaults are fine; connection problems are shown by the WebSocket status
+                val models = ModelBytes(asset("yolo11n_416.onnx"), asset("yunet_dynamic.onnx"), asset("genderage.onnx"))
+                val threads = min(4, Runtime.getRuntime().availableProcessors())
+                val (la, lb) = LinePrefs.load(this)
+                engine = Engine(models, threads = threads, line = la to lb)
+                db.closeOpenSessions()
+                sessionId = db.startSession(System.currentTimeMillis())
+                main.post { status.text = getString(R.string.status_running, 0.0) }
+            } catch (e: Throwable) {
+                Log.e(TAG, "engine init failed", e)
+                main.post { status.text = getString(R.string.model_error, e.message ?: e.javaClass.simpleName) }
             }
-            connect()
         }
 
-        val needed = arrayOf(
-            Manifest.permission.CAMERA,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        )
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             startCamera()
             startGps()
         } else {
-            permissions.launch(needed)
+            permissions.launch(
+                arrayOf(Manifest.permission.CAMERA, Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
         }
     }
 
+    private fun asset(name: String): ByteArray = assets.open(name).use { it.readBytes() }
+
+    private fun applyLine(a: NPoint, b: NPoint) {
+        LinePrefs.save(this, a, b)
+        overlay.geometry = listOf(floatArrayOf(a.x, a.y), floatArrayOf(b.x, b.y))
+        overlay.invalidate()
+        analysisExecutor.execute { engine?.setLine(a, b) }
+    }
+
+    private fun setBlackout(on: Boolean) {
+        blackout.visibility = if (on) View.VISIBLE else View.GONE
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (on) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        analysisExecutor.execute { flush(final = false) }
+    }
+
     override fun onDestroy() {
-        stopped = true
-        ws?.close(1000, "bye")
+        finished = true
         locationManager?.removeUpdates(locationListener)
-        if (::analysisExecutor.isInitialized) analysisExecutor.shutdown()
+        if (::analysisExecutor.isInitialized) {
+            // Final save runs after any frame in progress; the DB thread is shut down only after it.
+            analysisExecutor.execute {
+                flush(final = true)
+                val sid = sessionId
+                if (sid > 0) dbExecutor.execute { db.endSession(sid, System.currentTimeMillis()) }
+                dbExecutor.shutdown()
+                engine?.close()
+                engine = null
+            }
+            analysisExecutor.shutdown()
+        } else {
+            dbExecutor.shutdown()
+        }
         super.onDestroy()
+    }
+
+    /** Runs on the analysis thread; the write itself goes to the DB thread. */
+    private fun flush(final: Boolean) {
+        val e = engine ?: return
+        val sid = sessionId
+        if (sid <= 0) return
+        val (records, crossings) = e.drain(final)
+        val fix = lastFix
+        if (records.isNotEmpty() || crossings.isNotEmpty()) {
+            dbExecutor.execute {
+                try {
+                    db.write(sid, records, crossings, fix?.latitude, fix?.longitude)
+                } catch (t: Throwable) {
+                    Log.e(TAG, "db write failed", t)
+                }
+            }
+        }
     }
 
     // ---------------- camera ----------------
@@ -196,7 +240,7 @@ class CameraActivity : AppCompatActivity() {
                     ResolutionSelector.Builder()
                         .setAspectRatioStrategy(aspect)
                         .setResolutionStrategy(
-                            ResolutionStrategy(Size(640, 480), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+                            ResolutionStrategy(Size(960, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
                         )
                         .build()
                 )
@@ -211,141 +255,39 @@ class CameraActivity : AppCompatActivity() {
 
     private fun onFrame(image: ImageProxy) {
         try {
+            val e = engine ?: return
+            if (finished) return
+            val img = image.toUprightRgb()
+            val res = e.process(img, System.currentTimeMillis() / 1000.0)
+            flush(final = false)
+            fpsCount++
             val now = SystemClock.elapsedRealtime()
-            val socket = ws
-            if (!wsOpen || socket == null) return
-            if (now - lastSendMs < (1000.0 / sendFps).toLong()) return
-            if (pending.size + unacked.get() >= maxInFlight) {
-                // Lost answers (e.g. reconnect): do not stall forever.
-                if (now - lastResultMs > 3000) {
-                    pending.clear()
-                    unacked.set(0)
-                }
-                return
+            if (now - fpsT0 >= 2000) {
+                fps = fpsCount * 1000.0 / (now - fpsT0)
+                fpsCount = 0
+                fpsT0 = now
             }
-            val jpeg = encode(image)
-            lastSendMs = now
-            unacked.incrementAndGet()
-            if (!socket.send(jpeg.toByteString())) unacked.decrementAndGet()
-            maybeSendGps(socket, now)
+            main.post { show(res) }
+        } catch (t: Throwable) {
+            Log.e(TAG, "frame failed", t)
         } finally {
             image.close()
         }
     }
 
-    /** Upright (rotated) frame scaled to send_width, JPEG-encoded. */
-    private fun encode(image: ImageProxy): ByteArray {
-        val src = image.toBitmap()
-        val rot = image.imageInfo.rotationDegrees
-        val rw = if (rot % 180 == 0) src.width else src.height
-        val scale = minOf(1f, sendWidth.toFloat() / rw)
-        val m = Matrix().apply {
-            postRotate(rot.toFloat())
-            postScale(scale, scale)
-        }
-        val out = Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true)
-        val bos = ByteArrayOutputStream(64 * 1024)
-        out.compress(Bitmap.CompressFormat.JPEG, jpegQuality, bos)
-        if (out !== src) out.recycle()
-        src.recycle()
-        return bos.toByteArray()
-    }
-
-    // ---------------- websocket ----------------
-    private fun connect() {
-        if (stopped) return
-        val req = Request.Builder().url(cfg.wsUrl).build()
-        ws = Net.client(cfg).newWebSocket(req, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                wsOpen = true
-                pending.clear()
-                unacked.set(0)
-                lastResultMs = SystemClock.elapsedRealtime()
-            }
-
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                val m = try { JSONObject(text) } catch (_: Exception) { return }
-                when (m.optString("type")) {
-                    "ack" -> {
-                        unacked.updateAndGet { maxOf(0, it - 1) }
-                        pending.add(m.getInt("seq"))
-                    }
-                    "result" -> {
-                        val seq = m.getInt("seq")
-                        pending.headSet(seq, true).clear()
-                        lastResultMs = SystemClock.elapsedRealtime()
-                        main.post { showResult(m) }
-                    }
-                    "hello" -> main.post { m.optJSONObject("geometry")?.let { applyGeometry(it) } }
-                }
-            }
-
-            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                webSocket.close(1000, null)
-                onDisconnected(code)
-            }
-
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                onDisconnected(if (response?.code == 401 || response?.code == 403) 4401 else 0)
-            }
-        })
-    }
-
-    private fun onDisconnected(code: Int) {
-        wsOpen = false
-        ws = null
-        val fatal = when (code) {
-            4401 -> R.string.status_unauthorized
-            4409 -> R.string.status_wrong_source
-            4429 -> R.string.status_busy
-            else -> null
-        }
-        main.post {
-            status.text = getString(fatal ?: R.string.status_offline)
-            status.setTextColor(getColor(R.color.critical))
-        }
-        if (fatal == null && !stopped) main.postDelayed({ connect() }, 2000)
-    }
-
-    private fun showResult(m: JSONObject) {
-        status.text = getString(R.string.status_online, m.optDouble("fps", 0.0))
-        status.setTextColor(getColor(R.color.good))
-        m.optJSONObject("counters")?.let { c ->
-            kpiNow.text = c.optInt("current_in_frame").toString()
-            kpiUnique.text = c.optInt("unique_people").toString()
-            kpiIn.text = c.optInt("ins").toString()
-            kpiOut.text = c.optInt("outs").toString()
-        }
-        m.optJSONObject("geometry")?.let { if (!overlay.editingLine) applyGeometry(it) }
-        val arr = m.optJSONArray("tracks") ?: JSONArray()
-        val list = ArrayList<TrackBox>(arr.length())
-        for (i in 0 until arr.length()) {
-            val t = arr.getJSONObject(i)
-            val b = t.getJSONArray("box")
-            list.add(
-                TrackBox(
-                    id = t.getInt("id"),
-                    box = floatArrayOf(b.getDouble(0).toFloat(), b.getDouble(1).toFloat(), b.getDouble(2).toFloat(), b.getDouble(3).toFloat()),
-                    age = if (t.isNull("age")) null else t.getInt("age"),
-                    group = if (t.isNull("group")) null else t.getString("group"),
-                    confirmed = t.optBoolean("confirmed"),
-                    counted = t.optBoolean("counted"),
-                    gender = if (t.isNull("gender")) null else t.optString("gender"),
-                )
-            )
-        }
-        overlay.frameW = m.optInt("w")
-        overlay.frameH = m.optInt("h")
-        overlay.tracks = list
-        overlay.invalidate()
-    }
-
-    private fun applyGeometry(g: JSONObject) {
-        val pts = g.optJSONArray("points") ?: return
-        overlay.geometryMode = g.optString("mode", "line")
-        overlay.geometry = (0 until pts.length()).map { i ->
-            val p = pts.getJSONArray(i)
-            floatArrayOf(p.getDouble(0).toFloat(), p.getDouble(1).toFloat())
+    private fun show(r: FrameResult) {
+        if (finished) return
+        status.text = getString(R.string.status_running, fps)
+        val c = r.counters
+        kpiNow.text = c.inFrame.toString()
+        kpiUnique.text = c.unique.toString()
+        kpiIn.text = c.ins.toString()
+        kpiOut.text = c.outs.toString()
+        kpiGender.text = getString(R.string.gender_pair, c.male, c.female)
+        overlay.frameW = r.width
+        overlay.frameH = r.height
+        overlay.tracks = r.tracks.map {
+            TrackBox(it.id, floatArrayOf(it.box.x1, it.box.y1, it.box.x2, it.box.y2), it.age, it.group, it.confirmed, it.counted, it.gender)
         }
         overlay.invalidate()
     }
@@ -359,24 +301,64 @@ class CameraActivity : AppCompatActivity() {
         val lm = getSystemService(LOCATION_SERVICE) as LocationManager
         locationManager = lm
         for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            if (lm.isProviderEnabled(p)) {
-                lm.requestLocationUpdates(p, gpsIntervalMs, 0f, locationListener, Looper.getMainLooper())
-                lm.getLastKnownLocation(p)?.let { if (lastFix == null) lastFix = it }
+            try {
+                if (lm.isProviderEnabled(p)) {
+                    lm.requestLocationUpdates(p, 30_000L, 10f, locationListener, Looper.getMainLooper())
+                    lm.getLastKnownLocation(p)?.let { if (lastFix == null) lastFix = it }
+                }
+            } catch (_: Exception) {
+                // provider missing on this device
             }
         }
     }
 
-    private fun maybeSendGps(socket: WebSocket, now: Long) {
-        val fix = lastFix ?: return
-        if (now - lastGpsSentMs < gpsIntervalMs) return
-        lastGpsSentMs = now
-        socket.send(
-            JSONObject()
-                .put("type", "gps")
-                .put("lat", fix.latitude)
-                .put("lon", fix.longitude)
-                .put("acc", fix.accuracy.toDouble())
-                .toString()
-        )
+    private companion object {
+        const val TAG = "PeopleCounter"
+    }
+}
+
+/** RGBA_8888 ImageProxy -> upright ARGB pixels (rotated by the sensor orientation). */
+fun ImageProxy.toUprightRgb(): RgbImage {
+    val w = width
+    val h = height
+    val rot = imageInfo.rotationDegrees
+    val plane = planes[0]
+    val buf = plane.buffer
+    val rowStride = plane.rowStride
+    val pixStride = plane.pixelStride
+    val ow = if (rot % 180 == 0) w else h
+    val oh = if (rot % 180 == 0) h else w
+    val out = IntArray(ow * oh)
+    val row = ByteArray(rowStride)
+    for (y in 0 until h) {
+        buf.position(y * rowStride)
+        buf.get(row, 0, min(rowStride, buf.remaining()))
+        for (x in 0 until w) {
+            val i = x * pixStride
+            val p = (0xFF shl 24) or ((row[i].toInt() and 0xFF) shl 16) or
+                ((row[i + 1].toInt() and 0xFF) shl 8) or (row[i + 2].toInt() and 0xFF)
+            val idx = when (rot) {
+                90 -> x * ow + (h - 1 - y)
+                180 -> (h - 1 - y) * ow + (w - 1 - x)
+                270 -> (w - 1 - x) * ow + y
+                else -> y * ow + x
+            }
+            out[idx] = p
+        }
+    }
+    buf.rewind()
+    return RgbImage(ow, oh, out)
+}
+
+/** Counting line, normalized, remembered between runs. Default: horizontal through the middle. */
+object LinePrefs {
+    fun load(ctx: android.content.Context): Pair<NPoint, NPoint> {
+        val p = ctx.getSharedPreferences("line", android.content.Context.MODE_PRIVATE)
+        return NPoint(p.getFloat("ax", 0f), p.getFloat("ay", 0.5f)) to NPoint(p.getFloat("bx", 1f), p.getFloat("by", 0.5f))
+    }
+
+    fun save(ctx: android.content.Context, a: NPoint, b: NPoint) {
+        ctx.getSharedPreferences("line", android.content.Context.MODE_PRIVATE).edit()
+            .putFloat("ax", a.x).putFloat("ay", a.y).putFloat("bx", b.x).putFloat("by", b.y).apply()
     }
 }

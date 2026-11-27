@@ -1,4 +1,4 @@
-# Builds the Android app in the cloud and publishes it as the "apk" release:
+# Tests the on-phone pipeline on real video, builds the Android app and publishes it as the "apk" release:
 # https://github.com/<owner>/<repo>/releases/tag/apk  ->  PeopleCounter.apk
 name: Android APK
 
@@ -29,11 +29,37 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      # Intel sample videos (CC BY 4.0) with the same manual annotation as the laptop version (eval/*.gt.json).
+      - name: Evaluation frames
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          base=https://github.com/intel-iot-devkit/sample-videos/raw/master
+          for v in one-by-one:one-by-one-person-detection face-demographics:face-demographics-walking; do
+            name=${v%%:*}; file=${v##*:}
+            curl -sSfL --retry 3 -o "$RUNNER_TEMP/$file.mp4" "$base/$file.mp4"
+            mkdir -p "$RUNNER_TEMP/frames/$name"
+            ffmpeg -loglevel error -i "$RUNNER_TEMP/$file.mp4" -q:v 2 "$RUNNER_TEMP/frames/$name/%05d.jpg"
+            echo "$name: $(ls "$RUNNER_TEMP/frames/$name" | wc -l) frames"
+          done
+          echo "EVAL_FRAMES_DIR=$RUNNER_TEMP/frames" >> "$GITHUB_ENV"
+
+      - name: Test pipeline (JVM, real video)
+        run: gradle --no-daemon :core:test
+
       - name: Build APK
         run: gradle --no-daemon assembleRelease
 
       - name: Rename
         run: cp app/build/outputs/apk/release/app-release.apk PeopleCounter.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            android/core/build/reports/tests/
+            android/app/build/reports/
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
@@ -47,4 +73,4 @@ jobs:
           gh release delete apk --yes --cleanup-tag || true
           gh release create apk PeopleCounter.apk \
             --title "Android ilova (APK)" \
-            --notes "Telefonda shu sahifani oching va PeopleCounter.apk ni yuklab o'rnating. Build: ${{ github.sha }}"
+            --notes "Telefonda shu sahifani oching va PeopleCounter.apk ni yuklab o'rnating. Ilova odamlarni o'zi sanaydi — noutbuk va internet kerak emas. Build: ${{ github.sha }}"

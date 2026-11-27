@@ -22,7 +22,7 @@ data class TrackBox(
 
 /**
  * Draws tracks and the counting line over the camera preview. The preview uses FIT_CENTER and the
- * frames sent to the laptop have the same aspect ratio, so frame -> view mapping is a letterbox fit.
+ * analysed frames have the same aspect ratio, so frame -> view mapping is a letterbox fit.
  */
 class OverlayView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
 

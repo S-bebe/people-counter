@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PeopleCounter"
-include(":app")
+include(":app", ":core")

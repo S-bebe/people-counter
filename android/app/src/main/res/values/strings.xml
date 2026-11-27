@@ -2,43 +2,53 @@
 <resources>
     <string name="app_name">Odam hisoblagich</string>
 
-    <!-- Ulash ekrani -->
-    <string name="setup_title">Noutbukka ulanish</string>
-    <string name="setup_hint">Noutbukda dasturni ishga tushiring (start.bat). Brauzerda QR-kodli sahifa ochiladi — chapdagi (1-) QR-kodni skanerlang.\n\nTelefon va noutbuk bitta Wi-Fi tarmog\'ida bo\'lishi kerak.</string>
-    <string name="scan_qr">QR-kodni skanerlash</string>
-    <string name="connecting">Ulanmoqda…</string>
-    <string name="connected_to">Ulangan: %1$s</string>
-    <string name="open_camera">Kamerani ochish</string>
-    <string name="open_stats">Sayt: statistika, grafik, xarita</string>
-    <string name="forget_server">Boshqa noutbukka ulanish</string>
-    <string name="scan_prompt">Noutbukdagi 1-QR-kodni ramkaga joylang</string>
-    <string name="bad_qr">Bu QR-kod dasturga tegishli emas. Noutbukdagi 1-QR-kodni skanerlang.</string>
-    <string name="old_qr">QR-kodda sertifikat izi yo\'q. Noutbukdagi dasturni yangilang va qayta skanerlang.</string>
-    <string name="ca_mismatch">Sertifikat QR-koddagi izga mos kelmadi. Xavfsizlik uchun ulanish bekor qilindi.</string>
-    <string name="net_error">Noutbukka ulanib bo\'lmadi: %1$s\nIkkalasi bitta Wi-Fi\'da ekanini va noutbukda dastur ishlayotganini tekshiring.</string>
+    <!-- Bosh ekran -->
+    <string name="home_hint">Telefon odamlarni o\'zi sanaydi: kim kirdi, kim chiqdi, taxminiy yosh va jins. Noutbuk ham, internet ham kerak emas.\n\nTelefonni odamlar o\'tadigan joyga, yuzlari ko\'rinadigan qilib mahkamlang va zaryadga ulang.</string>
+    <string name="today_summary">Bugun: %1$d kishi\nKirdi: %2$d · Chiqdi: %3$d\nErkak: %4$d · Ayol: %5$d</string>
+    <string name="start">Sanashni boshlash</string>
+    <string name="open_stats">Statistika</string>
+    <string name="privacy_note">Kadrlar va yuzlar saqlanmaydi — faqat raqamlar telefonning o\'zida yoziladi. Ilovada internet ruxsati yo\'q, ma\'lumot hech qayerga yuborilmaydi. Yosh va jins — modelning taxminiy bahosi, aniq emas; muhim qarorlar uchun ishlatmang.</string>
 
     <!-- Kamera ekrani -->
+    <string name="loading_models">Modellar yuklanmoqda…</string>
+    <string name="model_error">Modelni ishga tushirib bo\'lmadi: %1$s</string>
+    <string name="status_running">Sanayapti · %1$.1f kadr/s · telefonning o\'zida</string>
     <string name="in_frame">Kadrda</string>
-    <string name="unique">Noyob</string>
+    <string name="unique">Jami</string>
     <string name="ins">Kirdi</string>
     <string name="outs">Chiqdi</string>
+    <string name="male_female">E / A</string>
+    <string name="gender_pair">%1$d/%2$d</string>
     <string name="set_line">Chiziq</string>
+    <string name="swap">⇅ Yo\'nalish</string>
+    <string name="swapped">Kirish va chiqish almashtirildi</string>
+    <string name="dark">Ekran</string>
+    <string name="dark_hint">Sanash davom etmoqda.\nYoqish uchun ekranga teging.</string>
+    <string name="stats_short">Statistika</string>
     <string name="line_hint">Odamlar o\'tadigan joyga ko\'ndalang ikki nuqtaga teging</string>
-    <string name="status_online">Ulangan · %1$.1f FPS</string>
-    <string name="status_offline">Noutbuk bilan aloqa yo\'q, qayta ulanmoqda…</string>
-    <string name="status_wrong_source">Noutbukda boshqa manba tanlangan (veb-kamera/fayl). Noutbukda start.bat bilan ishga tushiring.</string>
-    <string name="status_busy">Boshqa telefon allaqachon ulangan</string>
-    <string name="status_unauthorized">Ruxsat yo\'q — QR-kodni qayta skanerlang</string>
     <string name="gps_off">GPS o\'chiq</string>
     <string name="gps_acc">GPS ±%1$d m</string>
     <string name="need_camera">Kamera ruxsati kerak</string>
 
     <!-- Statistika -->
     <string name="stats_title">Statistika</string>
-    <string name="session">Joriy seans</string>
-    <string name="all_time">Barcha vaqt</string>
-    <string name="mean_age">O\'rtacha yosh</string>
+    <string name="p_today">Bugun</string>
+    <string name="p_week">7 kun</string>
+    <string name="p_all">Hammasi</string>
+    <string name="stats_kpis">Jami odamlar: %1$d\nKirdi: %2$d · Chiqdi: %3$d\nYoshi aniqlangan: %4$d · O\'rtacha yosh: %5$s\nSeanslar: %6$d</string>
+    <string name="gender_title">Jins</string>
+    <string name="gender_line">Erkak: %1$d (%2$d%%)\nAyol: %3$d (%4$d%%)</string>
+    <string name="gender_none">Jins hali aniqlanmagan</string>
     <string name="age_distribution">Yosh guruhlari (tasdiqlangan)</string>
     <string name="hourly">Soatlar bo\'yicha</string>
-    <string name="age_note">Yosh — taxminiy baho, xato bir necha yil va undan ko\'p bo\'lishi mumkin.</string>
+    <string name="h_hour">Soat</string>
+    <string name="h_unique">Jami</string>
+    <string name="h_in">Kirdi</string>
+    <string name="h_out">Chiqdi</string>
+    <string name="h_mf">E/A</string>
+    <string name="no_data">Hali ma\'lumot yo\'q</string>
+    <string name="age_note">Yosh va jins — taxminiy baho: xato bir necha yil va undan ko\'p bo\'lishi mumkin. Model ikkilansa, jins ko\'rsatilmaydi.</string>
+    <string name="share">CSV ulashish (Telegram, email…)</string>
+    <string name="clear">Barcha ma\'lumotni o\'chirish</string>
+    <string name="clear_confirm">Telefondagi barcha statistika o\'chiriladi. Davom etasizmi?</string>
 </resources>
