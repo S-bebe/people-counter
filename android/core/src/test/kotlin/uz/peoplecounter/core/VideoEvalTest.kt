@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 /**
  * The phone pipeline on real video (Intel sample videos, CC BY 4.0), with the same manual annotation as the
- * laptop version (eval/*.gt.json). CI extracts the frames with ffmpeg and sets EVAL_FRAMES_DIR.
+ * laptop version (the eval folder, *.gt.json files). CI extracts the frames with ffmpeg and sets EVAL_FRAMES_DIR.
  */
 class VideoEvalTest {
     private val assets = File(System.getProperty("assets.dir") ?: "../app/src/main/assets")
